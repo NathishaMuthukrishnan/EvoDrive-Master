@@ -1,0 +1,847 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>EvoDrive - Vehicle Experience Portal</title>
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800&family=Space+Grotesk:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+    <!-- FontAwesome Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- Main Style -->
+    <link rel="stylesheet" href="app.css">
+</head>
+<body>
+
+    <!-- LOGIN WRAPPER -->
+    <div id="login-container" class="login-wrapper">
+        <div class="login-card">
+            <div class="login-brand">
+                <i class="fa-solid fa-microchip-acorn logo-icon"></i>
+                <h1>EvoDrive</h1>
+                <p>Vehicle Experience Engine</p>
+            </div>
+            
+            <div class="login-tabs">
+                <button id="tab-login-btn" class="login-tab-btn active" onclick="switchAuthTab('login')">Sign In</button>
+                <button id="tab-register-btn" class="login-tab-btn" onclick="switchAuthTab('register')">Register</button>
+            </div>
+
+            <!-- Login Form -->
+            <form id="login-form" autocomplete="off" onsubmit="handleLogin(event)">
+                <div class="form-group">
+                    <label for="login-username"><i class="fa-solid fa-user"></i> Username</label>
+                    <input type="text" id="login-username" name="evodrive_login_user" autocomplete="off" readonly onfocus="this.removeAttribute('readonly')" required placeholder="Enter username (e.g., admin)">
+                </div>
+                <div class="form-group">
+                    <label for="login-password"><i class="fa-solid fa-lock"></i> Password</label>
+                    <div class="password-input-wrapper">
+                        <input type="password" id="login-password" name="evodrive_login_pass" autocomplete="new-password" readonly onfocus="this.removeAttribute('readonly')" required placeholder="Enter password (e.g., admin123)">
+                        <button type="button" class="password-toggle-btn" onclick="togglePasswordVisibility('login-password', this)" aria-label="Show password" title="Show/Hide password">
+                            <i class="fa-solid fa-eye"></i>
+                        </button>
+                    </div>
+                </div>
+                <button type="submit" class="btn btn-primary btn-block">Authenticate <i class="fa-solid fa-shield-check"></i></button>
+            </form>
+
+            <!-- Register Form -->
+            <form id="register-form" autocomplete="off" onsubmit="handleRegister(event)" class="hidden">
+                <div class="form-group">
+                    <label for="reg-username"><i class="fa-solid fa-user"></i> Username</label>
+                    <input type="text" id="reg-username" name="evodrive_reg_user" autocomplete="off" readonly onfocus="this.removeAttribute('readonly')" required minlength="3" maxlength="20" placeholder="Choose a username (3-20 chars)">
+                </div>
+                <div class="form-group">
+                    <label for="reg-email"><i class="fa-solid fa-envelope"></i> Email Address</label>
+                    <input type="email" id="reg-email" name="evodrive_reg_email" autocomplete="off" readonly onfocus="this.removeAttribute('readonly')" required placeholder="name@example.com">
+                </div>
+                <div class="form-group">
+                    <label for="reg-password"><i class="fa-solid fa-lock"></i> Password</label>
+                    <div class="password-input-wrapper">
+                        <input type="password" id="reg-password" name="evodrive_reg_pass" autocomplete="new-password" readonly onfocus="this.removeAttribute('readonly')" oninput="updatePasswordRulesUI(this.value)" required placeholder="Create strong password">
+                        <button type="button" class="password-toggle-btn" onclick="togglePasswordVisibility('reg-password', this)" aria-label="Show password" title="Show/Hide password">
+                            <i class="fa-solid fa-eye"></i>
+                        </button>
+                    </div>
+                    <ul id="password-rules" class="password-rules">
+                        <li id="rule-length" class="rule-item"><i class="fa-regular fa-circle"></i> 8 to 40 characters</li>
+                        <li id="rule-upper" class="rule-item"><i class="fa-regular fa-circle"></i> At least 1 uppercase letter (A-Z)</li>
+                        <li id="rule-lower" class="rule-item"><i class="fa-regular fa-circle"></i> At least 1 lowercase letter (a-z)</li>
+                        <li id="rule-number" class="rule-item"><i class="fa-regular fa-circle"></i> At least 1 number (0-9)</li>
+                        <li id="rule-special" class="rule-item"><i class="fa-regular fa-circle"></i> At least 1 special character (!@#$%^&amp;*)</li>
+                    </ul>
+                </div>
+                <div class="form-group">
+                    <label for="reg-role"><i class="fa-solid fa-user-gear"></i> Portal Access Role</label>
+                    <select id="reg-role" required>
+                        <option value="ROLE_ADMIN">System Administrator</option>
+                        <option value="ROLE_FLEET_MANAGER">Fleet Manager</option>
+                        <option value="ROLE_OWNER">Vehicle Owner</option>
+                        <option value="ROLE_SERVICE_ENGINEER">Service Engineer</option>
+                    </select>
+                </div>
+                <button type="submit" class="btn btn-accent btn-block">Create Account <i class="fa-solid fa-user-plus"></i></button>
+            </form>
+
+            <div id="auth-message" class="auth-alert hidden"></div>
+        </div>
+    </div>
+
+    <!-- MAIN APP CONTAINER -->
+    <div id="app-container" class="app-wrapper hidden">
+        <!-- Sidebar Navigation -->
+        <aside class="sidebar">
+            <div class="sidebar-brand">
+                <i class="fa-solid fa-gauge-high brand-logo-icon"></i>
+                <div class="brand-text">
+                    <h2>EvoDrive</h2>
+                    <span>INTELLIGENT EDGE</span>
+                </div>
+            </div>
+            
+            <nav class="sidebar-nav">
+                <a href="#" class="nav-item active" onclick="switchPage('fleet')">
+                    <i class="fa-solid fa-network-wired"></i> Fleet Overview
+                </a>
+                <a href="#" class="nav-item" id="nav-vehicle-link" onclick="switchPage('vehicle')">
+                    <i class="fa-solid fa-car-side"></i> Vehicle Profiler
+                </a>
+                <a href="#" class="nav-item" onclick="switchPage('simulation')">
+                    <i class="fa-solid fa-gamepad"></i> Simulation Lab
+                </a>
+            </nav>
+
+            <div class="sidebar-footer">
+                <div class="theme-selector-panel">
+                    <span class="theme-label"><i class="fa-solid fa-palette"></i> Theme Accent</span>
+                    <div class="theme-buttons">
+                        <button class="theme-btn active" data-theme="glacier" title="Glacier Ice" onclick="setTheme('glacier')">
+                            <span class="theme-dot glacier"></span>
+                        </button>
+                        <button class="theme-btn" data-theme="synthwave" title="Synthwave Pulse" onclick="setTheme('synthwave')">
+                            <span class="theme-dot synthwave"></span>
+                        </button>
+                        <button class="theme-btn" data-theme="nebula" title="Space Nebula" onclick="setTheme('nebula')">
+                            <span class="theme-dot nebula"></span>
+                        </button>
+                        <button class="theme-btn" data-theme="stealth" title="Stealth Champagne" onclick="setTheme('stealth')">
+                            <span class="theme-dot stealth"></span>
+                        </button>
+                    </div>
+                </div>
+
+                <div class="user-profile">
+                    <i class="fa-solid fa-circle-user avatar"></i>
+                    <div class="user-info">
+                        <h4 id="user-display-name">Username</h4>
+                        <span id="user-display-role">ROLE</span>
+                    </div>
+                </div>
+                <button class="btn btn-logout" onclick="handleLogout()">
+                    <i class="fa-solid fa-right-from-bracket"></i> Sign Out
+                </button>
+            </div>
+        </aside>
+
+        <!-- Main Content Area -->
+        <main class="main-content">
+            <!-- Header Panel -->
+            <header class="app-header">
+                <div class="header-search">
+                    <h1 id="page-title">Fleet Dashboard</h1>
+                </div>
+                
+                <div class="header-actions">
+                    <div class="status-badge rest-status">
+                        <span class="status-dot green"></span>
+                        REST API: Connected
+                    </div>
+                    <div class="status-badge ws-status" id="ws-status-badge">
+                        <span class="status-dot red" id="ws-status-dot"></span>
+                        <span id="ws-status-text">WS Telemetry: Disconnected</span>
+                    </div>
+                </div>
+            </header>
+
+            <!-- PAGE: FLEET OVERVIEW -->
+            <section id="page-fleet" class="content-page">
+                <!-- Metrics Grid -->
+                <div class="metrics-grid">
+                    <div class="metric-card glass">
+                        <div class="metric-icon blue"><i class="fa-solid fa-car"></i></div>
+                        <div class="metric-details">
+                            <h3>Total Vehicles</h3>
+                            <h2 id="metric-total-vehicles">0</h2>
+                        </div>
+                    </div>
+                    <div class="metric-card glass">
+                        <div class="metric-icon emerald"><i class="fa-solid fa-shield-heart"></i></div>
+                        <div class="metric-details">
+                            <h3>Avg Safety Score</h3>
+                            <h2 id="metric-avg-safety">--</h2>
+                        </div>
+                    </div>
+                    <div class="metric-card glass">
+                        <div class="metric-icon purple"><i class="fa-solid fa-road"></i></div>
+                        <div class="metric-details">
+                            <h3>Total Mileage</h3>
+                            <h2 id="metric-total-mileage">0.0 km</h2>
+                        </div>
+                    </div>
+                    <div class="metric-card glass">
+                        <div class="metric-icon orange"><i class="fa-solid fa-triangle-exclamation"></i></div>
+                        <div class="metric-details">
+                            <h3>Active Alerts</h3>
+                            <h2 id="metric-active-alerts">0</h2>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Registration / Quick Action Section -->
+                <div class="panel-row">
+                    <!-- Fleet Table -->
+                    <div class="panel glass flex-2">
+                        <div class="panel-header">
+                            <h2>Fleet Inventory</h2>
+                            <button class="btn btn-sm btn-outline" onclick="loadFleetData()"><i class="fa-solid fa-rotate"></i> Refresh</button>
+                        </div>
+                        <div class="table-container">
+                            <table class="data-table">
+                                <thead>
+                                    <tr>
+                                        <th>VIN / Model</th>
+                                        <th>Driver</th>
+                                        <th>Mileage</th>
+                                        <th>Safety Score</th>
+                                        <th>Health Status</th>
+                                        <th>Action</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="fleet-table-body">
+                                    <tr>
+                                        <td colspan="6" class="text-center">No vehicles found. Start by provisioning a vehicle.</td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+
+                    <!-- Register / Assign Forms -->
+                    <div class="panel glass flex-1">
+                        <div class="panel-header">
+                            <h2>Asset Provisioning</h2>
+                        </div>
+                        
+                        <div class="form-tabs">
+                            <button id="form-tab-vehicle" class="form-tab-btn active" onclick="switchFormTab('vehicle')">New Vehicle</button>
+                            <button id="form-tab-driver" class="form-tab-btn" onclick="switchFormTab('driver')">New Driver</button>
+                            <button id="form-tab-assign" class="form-tab-btn" onclick="switchFormTab('assign')">Assign</button>
+                        </div>
+
+                        <!-- Add Vehicle Form -->
+                        <form id="form-add-vehicle" onsubmit="registerVehicle(event)">
+                            <div class="form-group">
+                                <label for="veh-vin">Vehicle VIN (17 Chars)</label>
+                                <input type="text" id="veh-vin" placeholder="TATAEVODRIVE0001" maxlength="17" required>
+                            </div>
+                            <div class="form-group">
+                                <label for="veh-model">Model Designation</label>
+                                <input type="text" id="veh-model" placeholder="Avinya Concept EV" required>
+                            </div>
+                            <div class="form-group">
+                                <label for="veh-type">Powertrain Type</label>
+                                <select id="veh-type" required>
+                                    <option value="EV">Electric Vehicle (BEV)</option>
+                                    <option value="PHEV">Plug-in Hybrid (PHEV)</option>
+                                    <option value="FCEV">Hydrogen Fuel Cell (FCEV)</option>
+                                </select>
+                            </div>
+                            <button type="submit" class="btn btn-primary btn-block">Provision Vehicle</button>
+                        </form>
+
+                        <!-- Add Driver Form -->
+                        <form id="form-add-driver" onsubmit="registerDriver(event)" class="hidden">
+                            <div class="form-group">
+                                <label for="drv-name">Full Name</label>
+                                <input type="text" id="drv-name" placeholder="Rahul Sharma" required>
+                            </div>
+                            <div class="form-group">
+                                <label for="drv-license">License Number</label>
+                                <input type="text" id="drv-license" placeholder="DL-1420180009999" required>
+                            </div>
+                            <div class="form-group">
+                                <label for="drv-email">Contact Email</label>
+                                <input type="email" id="drv-email" placeholder="rahul@tataev.com" required>
+                            </div>
+                            <button type="submit" class="btn btn-accent btn-block">Register Driver</button>
+                        </form>
+
+                        <!-- Assign Driver Form -->
+                        <form id="form-assign-driver" onsubmit="assignDriver(event)" class="hidden">
+                            <div class="form-group">
+                                <label for="assign-vin">Target Vehicle (VIN)</label>
+                                <select id="assign-vin" required>
+                                    <option value="">Select a vehicle...</option>
+                                </select>
+                            </div>
+                            <div class="form-group">
+                                <label for="assign-driver-id">Select Driver</label>
+                                <select id="assign-driver-id" required>
+                                    <option value="">Select a driver...</option>
+                                </select>
+                            </div>
+                            <button type="submit" class="btn btn-success btn-block">Link Driver & Vehicle</button>
+                        </form>
+
+                        <div id="provision-message" class="alert-banner hidden"></div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- PAGE: VEHICLE DETAILS -->
+            <section id="page-vehicle" class="content-page hidden">
+                <div class="vehicle-selector-bar glass">
+                    <label for="inspect-vin-select"><i class="fa-solid fa-search"></i> Inspect Vehicle:</label>
+                    <select id="inspect-vin-select" onchange="inspectVehicle(this.value)">
+                        <option value="">Select Vehicle...</option>
+                    </select>
+                </div>
+
+                <div id="no-vehicle-selected-message" class="panel glass text-center padding-50">
+                    <i class="fa-solid fa-magnifying-glass-chart info-huge-icon"></i>
+                    <h2>No Vehicle Selected</h2>
+                    <p>Please select a vehicle from the dropdown above or inspect one from the Fleet Inventory table to load details.</p>
+                </div>
+
+                <div id="vehicle-details-container" class="hidden">
+                    <!-- Top Info Header -->
+                    <div class="vehicle-info-header">
+                        <div class="details-title">
+                            <h2 id="detail-vehicle-model">Avinya Concept EV</h2>
+                            <p>VIN: <span id="detail-vehicle-vin">TATAEVODRIVE0001</span> | Type: <span id="detail-vehicle-type">EV</span></p>
+                        </div>
+                        <div class="details-stats">
+                            <div class="stat-bubble">
+                                <span class="label">Total Mileage</span>
+                                <span class="value" id="detail-mileage">0.00 km</span>
+                            </div>
+                            <div class="stat-bubble">
+                                <span class="label">Operating Hours</span>
+                                <span class="value" id="detail-hours">0.0 hrs</span>
+                            </div>
+                            <div class="stat-bubble">
+                                <span class="label">Active Driver</span>
+                                <span class="value text-highlight" id="detail-driver">No Assigned Driver</span>
+                            </div>
+                            <div class="stat-bubble">
+                                <span class="label">Driving Style</span>
+                                <span class="value text-highlight" id="detail-driving-style">NORMAL</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Layout Grid -->
+                    <div class="detail-grid">
+                        <!-- Column Left: AutoDNA Profile & Real-Time Stats -->
+                        <div class="grid-col flex-1">
+                            <!-- AutoDNA Score Card -->
+                            <div class="panel glass">
+                                <div class="panel-header">
+                                    <h2>AutoDNA Passport</h2>
+                                </div>
+                                <div class="autodna-score-display">
+                                    <div class="progress-ring-container">
+                                        <svg class="progress-ring" width="120" height="120">
+                                            <circle class="progress-ring__circle-bg" stroke="#1e293b" stroke-width="8" fill="transparent" r="52" cx="60" cy="60" />
+                                            <circle id="safety-score-ring" class="progress-ring__circle" stroke="#10b981" stroke-width="8" fill="transparent" r="52" cx="60" cy="60" />
+                                        </svg>
+                                        <div class="progress-ring-value">
+                                            <span id="detail-safety-score">--</span>
+                                            <span class="sub">Safety</span>
+                                        </div>
+                                    </div>
+                                    <div class="autodna-indicators">
+                                        <div class="indicator-group">
+                                            <div class="indicator-label">Maintenance Health</div>
+                                            <div class="indicator-badge" id="detail-maint-status">GOOD</div>
+                                        </div>
+                                        <div class="indicator-group">
+                                            <div class="indicator-label">Tire Wear Index</div>
+                                            <div class="progress-bar-wrap">
+                                                <div id="tire-wear-bar" class="progress-bar green" style="width: 0%"></div>
+                                                <span class="bar-val" id="detail-tire-wear">0%</span>
+                                            </div>
+                                        </div>
+                                        <div class="indicator-group">
+                                            <div class="indicator-label">Brake Wear Index</div>
+                                            <div class="progress-bar-wrap">
+                                                <div id="brake-wear-bar" class="progress-bar green" style="width: 0%"></div>
+                                                <span class="bar-val" id="detail-brake-wear">0%</span>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- Real-Time Telemetry Panels -->
+                            <div class="panel glass">
+                                <div class="panel-header">
+                                    <h2>Live Telemetry & Diagnostics</h2>
+                                    <span class="live-pulse"><span class="pulse-dot"></span> LIVE</span>
+                                </div>
+                                <div class="telemetry-panel-content">
+                                    <!-- Left Column: Vehicle Wireframe HUD -->
+                                    <div class="telemetry-hud-col">
+                                        <div class="hud-wrapper">
+                                            <svg id="vehicle-hud-svg" viewBox="0 0 200 320" width="100%" height="280">
+                                                <defs>
+                                                    <linearGradient id="scan-glow-grad" x1="0%" y1="0%" x2="0%" y2="100%">
+                                                        <stop offset="0%" stop-color="#00f5d4" stop-opacity="0" />
+                                                        <stop offset="50%" stop-color="#00f5d4" stop-opacity="0.35" />
+                                                        <stop offset="100%" stop-color="#00f5d4" stop-opacity="0" />
+                                                    </linearGradient>
+                                                </defs>
+
+                                                <!-- Hologram Radar / Target Rings -->
+                                                <circle cx="100" cy="160" r="75" fill="none" stroke="rgba(0, 245, 212, 0.04)" stroke-width="1.2" stroke-dasharray="4,6" />
+                                                <circle cx="100" cy="160" r="115" fill="none" stroke="rgba(0, 245, 212, 0.05)" stroke-width="1.5" stroke-dasharray="40,25" class="hologram-rotate" />
+                                                <circle cx="100" cy="160" r="48" fill="none" stroke="rgba(0, 245, 212, 0.07)" stroke-width="1" />
+                                                
+                                                <!-- Guidelines / Crosshairs -->
+                                                <line x1="100" y1="10" x2="100" y2="310" stroke="rgba(0, 245, 212, 0.05)" stroke-dasharray="3,3" />
+                                                <line x1="20" y1="160" x2="180" y2="160" stroke="rgba(0, 245, 212, 0.05)" stroke-dasharray="3,3" />
+                                                
+                                                <!-- Diagnostic Brackets [ ] -->
+                                                <path d="M 15,35 L 15,15 L 35,15" fill="none" stroke="rgba(0, 245, 212, 0.35)" stroke-width="1.5" />
+                                                <path d="M 185,35 L 185,15 L 165,15" fill="none" stroke="rgba(0, 245, 212, 0.35)" stroke-width="1.5" />
+                                                <path d="M 15,285 L 15,305 L 35,305" fill="none" stroke="rgba(0, 245, 212, 0.35)" stroke-width="1.5" />
+                                                <path d="M 185,285 L 185,305 L 165,305" fill="none" stroke="rgba(0, 245, 212, 0.35)" stroke-width="1.5" />
+
+                                                <!-- Left side tape ticks -->
+                                                <g stroke="rgba(0, 245, 212, 0.15)" stroke-width="1">
+                                                    <line x1="12" y1="60" x2="20" y2="60" />
+                                                    <line x1="12" y1="110" x2="20" y2="110" />
+                                                    <line x1="12" y1="160" x2="25" y2="160" stroke="rgba(0, 245, 212, 0.4)" stroke-width="1.5" />
+                                                    <line x1="12" y1="210" x2="20" y2="210" />
+                                                    <line x1="12" y1="260" x2="20" y2="260" />
+                                                </g>
+                                                <!-- Right side tape ticks -->
+                                                <g stroke="rgba(0, 245, 212, 0.15)" stroke-width="1">
+                                                    <line x1="188" y1="60" x2="180" y2="60" />
+                                                    <line x1="188" y1="110" x2="180" y2="110" />
+                                                    <line x1="188" y1="160" x2="175" y2="160" stroke="rgba(0, 245, 212, 0.4)" stroke-width="1.5" />
+                                                    <line x1="188" y1="210" x2="180" y2="210" />
+                                                    <line x1="188" y1="260" x2="180" y2="260" />
+                                                </g>
+
+                                                <!-- Moving Hologram Scanner Sweep -->
+                                                <rect x="25" y="15" width="150" height="25" fill="url(#scan-glow-grad)" opacity="0.4">
+                                                    <animate attributeName="y" values="15;280;15" dur="3.5s" repeatCount="indefinite" />
+                                                </rect>
+                                                <line x1="25" y1="15" x2="175" y2="15" stroke="rgba(0, 245, 212, 0.8)" stroke-width="1.5" style="filter: drop-shadow(0 0 5px #00f5d4);">
+                                                    <animate attributeName="y1" values="15;280;15" dur="3.5s" repeatCount="indefinite" />
+                                                    <animate attributeName="y2" values="15;280;15" dur="3.5s" repeatCount="indefinite" />
+                                                </line>
+
+                                                <!-- Car Chassis Contour -->
+                                                <path d="M 100,20 C 70,20 50,45 50,70 L 45,130 C 45,140 40,150 40,160 L 40,210 C 40,225 45,230 45,240 L 50,280 C 50,290 70,300 100,300 C 130,300 150,290 150,280 L 155,240 C 155,230 160,230 160,210 L 160,160 C 160,150 155,140 155,130 L 150,70 C 150,45 130,20 100,20 Z" 
+                                                      fill="none" 
+                                                      stroke="#00f5d4" 
+                                                      stroke-width="2" 
+                                                      style="filter: drop-shadow(0 0 5px rgba(0, 245, 212, 0.6));" />
+                                                
+                                                <!-- Battery Tray -->
+                                                <rect x="62" y="95" width="76" height="110" rx="8" fill="rgba(0,0,0,0.45)" stroke="rgba(0, 245, 212, 0.25)" stroke-width="1.5" />
+                                                <!-- Dynamic Battery Fill -->
+                                                <rect x="66" y="99" width="68" height="102" rx="5" fill="#00f5d4" opacity="0.3" id="hud-battery-fill" />
+                                                <text x="100" y="155" font-family="'JetBrains Mono', monospace" font-size="10" font-weight="700" fill="#ffffff" text-anchor="middle" id="hud-battery-text">0.0%</text>
+
+                                                <!-- Front Motor -->
+                                                <rect x="80" y="42" width="40" height="26" rx="4" fill="rgba(0, 245, 212, 0.05)" stroke="rgba(0, 245, 212, 0.4)" stroke-width="1.5" id="hud-motor-front" />
+                                                <!-- Rear Motor -->
+                                                <rect x="80" y="232" width="40" height="26" rx="4" fill="rgba(0, 245, 212, 0.05)" stroke="rgba(0, 245, 212, 0.4)" stroke-width="1.5" id="hud-motor-rear" />
+
+                                                <!-- Front Axle -->
+                                                <line x1="50" y1="55" x2="150" y2="55" stroke="rgba(0, 245, 212, 0.2)" stroke-width="2" />
+                                                <!-- Rear Axle -->
+                                                <line x1="50" y1="245" x2="150" y2="245" stroke="rgba(0, 245, 212, 0.2)" stroke-width="2" />
+
+                                                <!-- Front Left Tire Group -->
+                                                <g id="hud-tire-fl-group" transform="translate(45, 55)">
+                                                    <rect x="-8" y="-18" width="16" height="36" rx="3" fill="#0c101b" stroke="rgba(0, 245, 212, 0.35)" stroke-width="1.5" id="hud-tire-fl" />
+                                                </g>
+                                                <!-- Front Right Tire Group -->
+                                                <g id="hud-tire-fr-group" transform="translate(155, 55)">
+                                                    <rect x="-8" y="-18" width="16" height="36" rx="3" fill="#0c101b" stroke="rgba(0, 245, 212, 0.35)" stroke-width="1.5" id="hud-tire-fr" />
+                                                </g>
+                                                
+                                                <!-- Rear Left Tire -->
+                                                <rect x="37" y="227" width="16" height="36" rx="3" fill="#0c101b" stroke="rgba(0, 245, 212, 0.35)" stroke-width="1.5" id="hud-tire-rl" />
+                                                <!-- Rear Right Tire -->
+                                                <rect x="147" y="227" width="16" height="36" rx="3" fill="#0c101b" stroke="rgba(0, 245, 212, 0.35)" stroke-width="1.5" id="hud-tire-rr" />
+                                            </svg>
+                                        </div>
+                                    </div>
+                                    
+                                    <!-- Right Column: Gauges & Sparklines Grid -->
+                                    <div class="telemetry-grid-col">
+                                        <div class="telemetry-grid">
+                                            <div class="telemetry-item">
+                                                <span class="icon red"><i class="fa-solid fa-gauge"></i></span>
+                                                <div class="val-group">
+                                                    <span class="label">Speed</span>
+                                                    <span class="value"><span id="telemetry-speed">0.0</span> <span class="unit">km/h</span></span>
+                                                    <canvas id="sparkline-speed" class="sparkline-canvas" width="140" height="30"></canvas>
+                                                </div>
+                                            </div>
+                                            <div class="telemetry-item">
+                                                <span class="icon orange"><i class="fa-solid fa-arrow-up-right-dots"></i></span>
+                                                <div class="val-group">
+                                                    <span class="label">Motor RPM</span>
+                                                    <span class="value"><span id="telemetry-rpm">0</span> <span class="unit">rpm</span></span>
+                                                    <canvas id="sparkline-rpm" class="sparkline-canvas" width="140" height="30"></canvas>
+                                                </div>
+                                            </div>
+                                            <div class="telemetry-item">
+                                                <span class="icon blue"><i class="fa-solid fa-battery-three-quarters"></i></span>
+                                                <div class="val-group">
+                                                    <span class="label">Battery SOC</span>
+                                                    <span class="value"><span id="telemetry-battery">0.0</span> <span class="unit">%</span></span>
+                                                    <canvas id="sparkline-battery" class="sparkline-canvas" width="140" height="30"></canvas>
+                                                </div>
+                                            </div>
+                                            <div class="telemetry-item">
+                                                <span class="icon yellow"><i class="fa-solid fa-temperature-high"></i></span>
+                                                <div class="val-group">
+                                                    <span class="label">Engine Temp</span>
+                                                    <span class="value"><span id="telemetry-temp">0.0</span> <span class="unit">°C</span></span>
+                                                    <canvas id="sparkline-temp" class="sparkline-canvas" width="140" height="30"></canvas>
+                                                </div>
+                                            </div>
+                                            <div class="telemetry-item">
+                                                <span class="icon teal"><i class="fa-solid fa-compass"></i></span>
+                                                <div class="val-group">
+                                                    <span class="label">Steering Angle</span>
+                                                    <span class="value"><span id="telemetry-steering">0.0</span> <span class="unit">°</span></span>
+                                                    <canvas id="sparkline-steering" class="sparkline-canvas" width="140" height="30"></canvas>
+                                                </div>
+                                            </div>
+                                            <div class="telemetry-item">
+                                                <span class="icon emerald"><i class="fa-solid fa-life-ring"></i></span>
+                                                <div class="val-group">
+                                                    <span class="label">Tire Pressure</span>
+                                                    <span class="value"><span id="telemetry-pressure">0.0</span> <span class="unit">PSI</span></span>
+                                                    <canvas id="sparkline-pressure" class="sparkline-canvas" width="140" height="30"></canvas>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Column Right: Experience Flow Graph & Timeline -->
+                        <div class="grid-col flex-2">
+                            <!-- SVG Experience Graph Card -->
+                            <div class="panel glass">
+                                <div class="panel-header">
+                                    <h2>Cognitive Experience Flow</h2>
+                                    <p class="subtitle">Dynamic synthesis of telemetry parameters into vehicle knowledge nodes</p>
+                                </div>
+                                <div class="graph-wrapper">
+                                    <svg id="experience-svg-graph" width="100%" height="320">
+                                        <defs>
+                                            <marker id="arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                                                <path d="M 0 0 L 10 5 L 0 10 z" fill="#4facfe" />
+                                            </marker>
+                                        </defs>
+                                        <!-- Dynamic Content Loaded by JS -->
+                                    </svg>
+                                    <div class="graph-legend">
+                                        <span class="legend-item"><span class="legend-dot input"></span> Metrics / Events</span>
+                                        <span class="legend-item"><span class="legend-dot edge"></span> Ingestion Edges</span>
+                                        <span class="legend-item"><span class="legend-dot experience"></span> Synthesized Experience</span>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Bottom row: Milestones, Experiences & Legacy -->
+                    <div class="detail-bottom-row">
+                        <!-- Legacy Configuration Profile -->
+                        <div class="panel glass flex-1">
+                            <div class="panel-header">
+                                    <h2>Permanent Adaptation Settings</h2>
+                            </div>
+                            <div class="legacy-detail-wrap" id="detail-legacy-container">
+                                    <div class="legacy-card">
+                                        <div class="legacy-card-header"><i class="fa-solid fa-mountain-sun"></i> Terrain Model Adaptation</div>
+                                        <pre id="legacy-terrain" class="code-box">{}</pre>
+                                    </div>
+                                    <div class="legacy-card">
+                                        <div class="legacy-card-header"><i class="fa-solid fa-car-battery"></i> Intelligent Battery Calibration</div>
+                                        <pre id="legacy-battery" class="code-box">{}</pre>
+                                    </div>
+                                    <div class="legacy-card">
+                                        <div class="legacy-card-header"><i class="fa-solid fa-screwdriver-wrench"></i> Pre-emptive Maintenance Thresholds</div>
+                                        <pre id="legacy-maint" class="code-box">{}</pre>
+                                    </div>
+                            </div>
+                        </div>
+
+                        <!-- Milestones / Timeline -->
+                        <div class="panel glass flex-1">
+                            <div class="panel-header">
+                                <h2>AutoDNA Passport Milestones</h2>
+                            </div>
+                            <div class="timeline-container" id="detail-milestones-timeline">
+                                <div class="timeline-empty">No milestones compiled yet. Stream telemetry to trigger achievements.</div>
+                            </div>
+                        </div>
+
+                        <!-- Recent Experiences -->
+                        <div class="panel glass flex-1">
+                            <div class="panel-header">
+                                <h2>Recent Learned Experiences</h2>
+                            </div>
+                            <div class="experiences-list-container" id="detail-experiences-list">
+                                <div class="experiences-empty">No experiences synthesized yet.</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- PAGE: SIMULATION CENTER -->
+            <section id="page-simulation" class="content-page hidden">
+                <div class="sim-layout-container">
+                    <!-- Column 1: Game Canvas and Controls Guide -->
+                    <div class="sim-column flex-2">
+                        <div class="panel glass sim-game-card">
+                            <div class="panel-header">
+                                <h2>Interactive Driving Simulation</h2>
+                                <div class="stream-control-group">
+                                    <span id="ghost-status-badge" class="ghost-badge">&#x1F47B; NO GHOST</span>
+                                    <span id="sim-status-indicator" class="status-badge inactive">
+                                        <span class="status-dot red"></span> STREAM: OFFLINE
+                                    </span>
+                                    <button id="sim-stream-btn" class="btn btn-sm btn-outline" onclick="toggleSimStreaming()">
+                                        <i class="fa-solid fa-tower-broadcast"></i> Ingest Telemetry
+                                    </button>
+                                </div>
+                            </div>
+                            <!-- Vehicle Health Bar -->
+                            <div class="vehicle-health-bar-wrap">
+                                <span class="health-label"><i class="fa-solid fa-heart-pulse"></i> VEHICLE HEALTH</span>
+                                <div class="health-track">
+                                    <div id="sim-health-fill" class="health-fill" style="width:100%"></div>
+                                </div>
+                                <span id="sim-health-val" class="health-val">100%</span>
+                            </div>
+                            
+                            <!-- Game Canvas Viewport -->
+                            <div class="canvas-viewport">
+                                <canvas id="sim-canvas" width="620" height="430"></canvas>
+                                <!-- Floating Game Over / Instructions Screen -->
+                                <div id="sim-screen-overlay" class="sim-overlay">
+                                    <div class="overlay-content">
+                                        <i class="fa-solid fa-gamepad game-icon" style="font-size: 56px; color: var(--primary); filter: drop-shadow(0 0 10px var(--primary-glow)); margin-bottom: 20px;"></i>
+                                        <h3>EvoDrive Live Simulator</h3>
+                                        <p style="margin: 15px 0 25px 0; color: var(--text-secondary); max-width: 400px; line-height: 1.6;">
+                                            Experience the road from inside the cockpit. Use <kbd>W</kbd> <kbd>S</kbd> <kbd>A</kbd> <kbd>D</kbd> or the <strong>Arrow Keys</strong> to accelerate, brake and steer. Dodge incoming hazards at speed!
+                                        </p>
+                                        <button class="btn btn-primary" onclick="startSimGame()">Launch Vehicle <i class="fa-solid fa-play"></i></button>
+                                    </div>
+                                </div>
+                                <!-- Scenario Result Overlay -->
+                                <div id="sim-scenario-result" class="scenario-result-overlay" style="display:none">
+                                    <div class="result-card">
+                                        <div id="sim-result-status" class="result-status pass">&#x1F3C6; PASSED</div>
+                                        <div id="sim-result-message" class="result-message">Well done!</div>
+                                        <div id="sim-result-score" class="result-score">Score: 0</div>
+                                        <button class="btn btn-primary" style="margin-top:16px" onclick="startSimGame()">&#x1F504; Race Again</button>
+                                    </div>
+                                </div>
+                                <!-- Blinking Warning Overlay -->
+                                <div id="sim-warning-overlay" class="warning-overlay hidden">
+                                    <span id="sim-warning-text">ANOMALY DETECTED!</span>
+                                </div>
+                            </div>
+
+                            <!-- Pedals & HUD Graphics -->
+                            <div class="sim-pedals-hud">
+                                <div class="pedal-group">
+                                    <div class="pedal brake" id="pedal-brake">
+                                        <span>BRAKE</span>
+                                        <div class="pedal-fill" id="pedal-brake-fill" style="height: 0%"></div>
+                                    </div>
+                                    <div class="pedal throttle" id="pedal-throttle">
+                                        <span>THROTTLE</span>
+                                        <div class="pedal-fill" id="pedal-throttle-fill" style="height: 0%"></div>
+                                    </div>
+                                </div>
+                                <div class="keyboard-guide">
+                                    <span><kbd>W</kbd> Accelerate</span>
+                                    <span><kbd>S</kbd> Brake</span>
+                                    <span><kbd>A</kbd> / <kbd>D</kbd> Steer</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Column 2: Simulation Controls & Telemetry -->
+                    <div class="sim-column flex-1">
+                         <!-- Scenario Selector -->
+                        <div class="panel glass">
+                            <div class="panel-header"><h2>&#x1F3AE; Scenario Challenges</h2></div>
+                            <div class="scenario-cards-grid">
+                                <div id="sc-free"           class="scenario-card active" onclick="selectScenario('free')">
+                                    <span class="sc-icon">&#x1F697;</span>
+                                    <div class="sc-body">
+                                        <span class="sc-name">Free Drive</span>
+                                        <span class="sc-diff">&#x2605;&#x2606;&#x2606;</span>
+                                        <span class="sc-desc">No goals. Just explore.</span>
+                                    </div>
+                                </div>
+                                <div id="sc-emergency_stop" class="scenario-card" onclick="selectScenario('emergency_stop')">
+                                    <span class="sc-icon">&#x1F6D1;</span>
+                                    <div class="sc-body">
+                                        <span class="sc-name">Emergency Stop</span>
+                                        <span class="sc-diff">&#x2605;&#x2605;&#x2605;</span>
+                                        <span class="sc-desc">Hit 120 km/h, stop in 4s.</span>
+                                    </div>
+                                </div>
+                                <div id="sc-eco_mountain"   class="scenario-card" onclick="selectScenario('eco_mountain')">
+                                    <span class="sc-icon">&#x26F0;</span>
+                                    <div class="sc-body">
+                                        <span class="sc-name">Mountain Eco</span>
+                                        <span class="sc-diff">&#x2605;&#x2605;&#x2606;</span>
+                                        <span class="sc-desc">60s mountain, &lt;40% drain.</span>
+                                    </div>
+                                </div>
+                                <div id="sc-rainy_dodge"    class="scenario-card" onclick="selectScenario('rainy_dodge')">
+                                    <span class="sc-icon">&#x1F327;</span>
+                                    <div class="sc-body">
+                                        <span class="sc-name">Rainy Dodge</span>
+                                        <span class="sc-diff">&#x2605;&#x2605;&#x2606;</span>
+                                        <span class="sc-desc">Dodge 10 obstacles in rain.</span>
+                                    </div>
+                                </div>
+                                <div id="sc-speed_demon"    class="scenario-card" onclick="selectScenario('speed_demon')">
+                                    <span class="sc-icon">&#x26A1;</span>
+                                    <div class="sc-body">
+                                        <span class="sc-name">Speed Demon</span>
+                                        <span class="sc-diff">&#x2605;&#x2605;&#x2605;</span>
+                                        <span class="sc-desc">Sustain 120+ km/h for 10s.</span>
+                                    </div>
+                                </div>
+                            </div>
+                            <!-- Scenario Progress -->
+                            <div class="scenario-progress-wrap">
+                                <div class="scenario-progress-track"><div id="scenario-progress-bar" class="scenario-progress-fill" style="width:0%"></div></div>
+                                <span id="scenario-progress-label" class="scenario-progress-label">Free Drive &mdash; no objective</span>
+                            </div>
+                        </div>
+
+                        <!-- Vehicle / Target Select -->
+                        <div class="panel glass">
+                            <div class="panel-header">
+                                <h2>Sim Target Configuration</h2>
+                            </div>
+                            <div class="form-group" style="margin-bottom: 0;">
+                                <label for="sim-vin-select">Select Vehicle to Simulate:</label>
+                                <select id="sim-vin-select" onchange="selectSimVin(this.value)">
+                                    <option value="">Select Vehicle...</option>
+                                </select>
+                            </div>
+                        </div>
+
+                        <!-- Live Telemetry HUD -->
+                        <div class="panel glass">
+                            <div class="panel-header">
+                                <h2>Simulated Gauges</h2>
+                            </div>
+                            <div class="sim-gauges-grid">
+                                <div class="sim-gauge-item">
+                                    <span class="label">Speed</span>
+                                    <span class="value" id="sim-gauge-speed">0.0 km/h</span>
+                                </div>
+                                <div class="sim-gauge-item">
+                                    <span class="label">RPM</span>
+                                    <span class="value" id="sim-gauge-rpm">0 rpm</span>
+                                </div>
+                                <div class="sim-gauge-item">
+                                    <span class="label">Battery SOC</span>
+                                    <span class="value" id="sim-gauge-battery">92.0%</span>
+                                </div>
+                                <div class="sim-gauge-item">
+                                    <span class="label">Tyre Pressure</span>
+                                    <span class="value" id="sim-gauge-tyre">32.0 PSI</span>
+                                </div>
+                                <div class="sim-gauge-item">
+                                    <span class="label">Engine Temp</span>
+                                    <span class="value" id="sim-gauge-temp">80.0 °C</span>
+                                </div>
+                                <div class="sim-gauge-item">
+                                    <span class="label">Steering Angle</span>
+                                    <span class="value" id="sim-gauge-steering">0.0°</span>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Anomaly Injectors & Terrain Settings -->
+                        <div class="panel glass">
+                            <div class="panel-header">
+                                <h2>Environmental Conditions</h2>
+                            </div>
+                            <div class="form-group">
+                                <label for="sim-road-select">Terrain / Road Profile:</label>
+                                <select id="sim-road-select">
+                                    <option value="City">City (Stop & Go)</option>
+                                    <option value="Highway" selected>Highway (Cruise)</option>
+                                    <option value="Mountain">Mountain (Curvy/High Load)</option>
+                                    <option value="Rough">Rough (Debris/Offroad)</option>
+                                </select>
+                            </div>
+                            <div class="form-group">
+                                <label for="sim-weather-select">Weather System:</label>
+                                <select id="sim-weather-select">
+                                    <option value="Sunny" selected>Sunny (Dry)</option>
+                                    <option value="Rain">Rain (Slick/Wet)</option>
+                                </select>
+                            </div>
+                            
+                            <div class="anomaly-triggers">
+                                <span class="group-title" style="display: block; font-size: 11px; font-weight: 700; color: var(--text-secondary); text-transform: uppercase; letter-spacing: 1px; margin-bottom: 12px;">Inject Failures:</span>
+                                <div class="trigger-buttons-grid">
+                                    <button class="btn btn-sm btn-outline text-highlight" onclick="triggerSimAnomaly('puncture')">
+                                        <i class="fa-solid fa-tire-flat"></i> Puncture Tyre
+                                    </button>
+                                    <button class="btn btn-sm btn-outline text-highlight" onclick="triggerSimAnomaly('overheat')">
+                                        <i class="fa-solid fa-temperature-arrow-up"></i> Overheat
+                                    </button>
+                                    <button class="btn btn-sm btn-outline text-highlight" onclick="triggerSimAnomaly('drain')">
+                                        <i class="fa-solid fa-battery-empty"></i> Drain Battery
+                                    </button>
+                                    <button class="btn btn-sm btn-outline text-highlight" onclick="triggerSimAnomaly('slip')">
+                                        <i class="fa-solid fa-car-burst"></i> Road Slip
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+        </main>
+    </div>
+
+    <!-- SockJS and STOMP Libraries -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/sockjs-client/1.6.1/sockjs.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/stomp.js/2.3.3/stomp.min.js"></script>
+    <!-- Frontend Logic -->
+    <script src="app.js"></script>
+</body>
+</html>

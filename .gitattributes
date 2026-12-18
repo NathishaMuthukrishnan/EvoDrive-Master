@@ -1,0 +1,40 @@
+# EvoDrive — Git Line Endings Configuration
+# Normalizes line endings to LF in the repo (cross-platform safe)
+
+* text=auto
+
+# Java source files
+*.java text eol=lf
+
+# Python source files
+*.py text eol=lf
+
+# YAML / properties
+*.yml text eol=lf
+*.yaml text eol=lf
+*.properties text eol=lf
+
+# Web files
+*.html text eol=lf
+*.css text eol=lf
+*.js text eol=lf
+*.json text eol=lf
+
+# Markdown
+*.md text eol=lf
+
+# Shell scripts
+*.sh text eol=lf
+
+# Windows batch scripts
+*.bat text eol=crlf
+*.cmd text eol=crlf
+
+# Binary files — never diff or convert
+*.class binary
+*.jar binary
+*.zip binary
+*.onnx binary
+*.png binary
+*.jpg binary
+*.ico binary

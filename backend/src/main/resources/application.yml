@@ -1,0 +1,44 @@
+server:
+  port: ${SERVER_PORT:8080}
+
+spring:
+  application:
+    name: evodrive-api
+  
+  datasource:
+    url: ${DB_URL:jdbc:h2:file:./data/evodrive;MODE=PostgreSQL;DATABASE_TO_LOWER=TRUE;DEFAULT_NULL_ORDERING=HIGH}
+    username: ${DB_USER:sa}
+    password: ${DB_PASSWORD:}
+    driver-class-name: ${DB_DRIVER:org.h2.Driver}
+  
+  web:
+    resources:
+      static-locations: file:../frontend/,file:./frontend/,classpath:/static/
+      cache:
+        period: 0
+
+  jpa:
+    database-platform: ${DB_DIALECT:org.hibernate.dialect.H2Dialect}
+    hibernate:
+      ddl-auto: update
+    show-sql: false
+    properties:
+      hibernate:
+        format_sql: true
+        jdbc:
+          lob:
+            non_contextual_creation: true
+
+  servlet:
+    multipart:
+      max-file-size: 10MB
+      max-request-size: 10MB
+
+# ML Service URL
+evodrive:
+  ml-service:
+    url: ${ML_SERVICE_URL:http://localhost:8000}
+  jwt:
+    # Set JWT_SECRET env var in production. Fallback is for local dev only.
+    secret: ${JWT_SECRET:dGhpc2lzYW5leHRyZW1lbHlzdHJvbmdzZWNyZXRrZXlmb3Jldm9kcml2ZXNkdndlYmFwcGxpY2F0aW9uYXV0aGVudGljYXRpb24=}
+    expiration-ms: ${JWT_EXPIRATION_MS:86400000}
